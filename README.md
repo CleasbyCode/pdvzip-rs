@@ -26,24 +26,25 @@ Use Rust 1.85 or newer with Cargo and a system linker. This crate uses the Rust 
 On Debian or Ubuntu, install the build tools and build the locked release.
 
 ```sh
-sudo apt update
-sudo apt install build-essential git
-git clone https://github.com/CleasbyCode/pdvzip-rs.git
-cd pdvzip-rs
-cargo build --release --locked
-./target/release/pdvzip-rs --info
-```
+$ sudo apt update
+$ sudo apt install build-essential git
 
-The examples below assume `pdvzip-rs` is on your PATH. Install it with `sudo install -m 755 target/release/pdvzip-rs /usr/local/bin/pdvzip-rs` or use `./target/release/pdvzip-rs` from the repository root.
+$ git clone https://github.com/CleasbyCode/pdvzip-rs.git
+$ cd pdvzip-rs
+
+$ cargo build --release --locked
+
+$ sudo cp target/release/pdvzip-rs /usr/bin
+```
 
 ## Create a polyglot
 
 Supply the cover first, followed by one archive. These examples use files in the current directory.
 
 ```sh
-pdvzip-rs my_cover_image.png document_pdf.zip
-pdvzip-rs my_cover_image.png hello_world.jar
-pdvzip-rs --info
+$ pdvzip-rs my_cover_image.png document_pdf.zip
+$ pdvzip-rs my_cover_image.png hello_world.jar
+$ pdvzip-rs --info
 ```
 
 The CLI writes a new file in the current directory and prints its size in bytes. For example, a ZIP might produce `pzip_55183.png` and a JAR might produce `pjar_19662.png`. The numeric suffix varies. Keep the original cover and archive.
@@ -107,8 +108,8 @@ For compatibility, avoid nesting other ZIPs or polyglots. The CLI validates the 
 Use an archive reader to list the entries. Replace these example names with your own.
 
 ```sh
-unzip -l pzip_55183.png
-jar tf pjar_19662.png
+$ unzip -l pzip_55183.png
+$ jar tf pjar_19662.png
 ```
 
 The `jar` tool comes with the JDK. You can also use `unzip -l` for a JAR. On Windows, open a **copy** with the extension `.zip` in an archive viewer. Renaming a copy changes its file association only.
@@ -125,7 +126,7 @@ To retrieve the files without invoking the launcher, extract the archive into a 
 The launcher works with POSIX `sh` (including Dash) and Bash. To run a local file you created, invoke it with `sh`.
 
 ```sh
-sh ./pzip_55183.png
+$ sh ./pzip_55183.png
 ```
 
 You can also invoke `bash` explicitly. Both interpreters need read access to the file. Direct execution as `./pzip_55183.png` requires execute permission and a shell that handles the PNG header. The Linux CLI sets executable permissions on creation. Downloading or copying a file may lose those permissions.
@@ -302,7 +303,7 @@ Video credit goes to [@doopiidoop](https://x.com/doopiidoop).
 
 After building the release binary, run `python3 -B tests/cover_archive_tests.py target/release/pdvzip-rs`
 for CLI metadata warnings and streamed archive diagnostics. Run
-`python3 tests/benchmark.py target/release/pdvzip-rs` to measure median warm-cache
+`$ python3 tests/benchmark.py target/release/pdvzip-rs` to measure median warm-cache
 wall times. Add `--baseline /path/to/old-rust-binary` to alternate builds and
 check output bytes against a previous Rust release. Benchmark fixtures are
 temporary and the generated files are never launched.
