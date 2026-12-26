@@ -27,7 +27,11 @@ On Debian or Ubuntu, install the build tools and build the locked release.
 
 ```sh
 $ sudo apt update
-$ sudo apt install build-essential git
+$ sudo apt install build-essential git curl
+
+# Skip these two lines if you already have Rust 1.85 or newer
+$ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+$ source "$HOME/.cargo/env"
 
 $ git clone https://github.com/CleasbyCode/pdvzip-rs.git
 $ cd pdvzip-rs
