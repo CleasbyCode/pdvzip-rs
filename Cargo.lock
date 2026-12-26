@@ -95,6 +95,7 @@ dependencies = [
  "libc",
  "png",
  "rustix",
+ "simd-adler32",
 ]
 
 [[package]]

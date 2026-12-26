@@ -13,6 +13,7 @@ crc32fast = "1.5"
 flate2 = "1.1"
 libc = "0.2"
 png = "0.17.16"
+simd-adler32 = "0.3"
 
 # Safe wrappers for the no-replace output publish (O_TMPFILE + linkat,
 # renameat2(RENAME_NOREPLACE)); std exposes neither and the crate forbids unsafe.
