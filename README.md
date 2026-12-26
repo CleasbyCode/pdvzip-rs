@@ -43,8 +43,12 @@ sudo cp target/release/pdvzip-rs /usr/bin
 ## Create a polyglot
 
 Supply the cover first, followed by one archive. These examples use files in the current directory.
+```text
+$ pdvzip-rs
 
-```sh
+Usage: pdvzip-rs <cover_image> <zip/jar>
+       pdvzip-rs --info
+
 pdvzip-rs my_cover_image.png document_pdf.zip
 pdvzip-rs my_cover_image.png hello_world.jar
 ```
