@@ -77,7 +77,9 @@ Use a `.png` file of at most **4 MiB** (4,194,304 bytes). Both width and height 
 
 The CLI converts RGB and RGBA covers with at most 256 distinct colours to indexed colour. Alpha differences count towards that total. The 900-pixel limit applies **after** the conversion attempt and **before** any compatibility resize.
 
-Native greyscale PNGs (types 0 and 4) and 16-bit channels are unsupported. An RGB image that looks grey is still an RGB image. The CLI may reduce dimensions, re-encode pixels and remove metadata, including embedded colour profiles.
+Native greyscale PNGs (types 0 and 4) and 16-bit channels are unsupported. An RGB image that looks grey is still an RGB image. The CLI may reduce dimensions, re-encode pixels and remove metadata, including embedded colour profiles. It also removes any data after the end of the PNG and prints how much it removed.
+
+For animated PNGs, only the default image survives. It can differ from every animation frame. The CLI also removes EXIF orientation without rotating or mirroring the pixels. It warns about both changes. To preserve the intended appearance, export the desired frame as a static PNG and apply any orientation to the pixels before embedding.
 
 ### ZIP and JAR archives
 
@@ -91,9 +93,11 @@ Native greyscale PNGs (types 0 and 4) and 16-bit channels are unsupported. An RG
 | Combined case-folded path data | 1 MiB |
 
 - Use a non-empty, single-disk `.zip` or `.jar` with Stored or DEFLATE entries requiring ZIP version 2.0 or earlier. Encrypted archives, ZIP64, symbolic links and special files are rejected.
+- For reader compatibility, Stored entries must include their final CRC and sizes in the local header, even with a data descriptor. Write to a seekable file or use DEFLATE if your ZIP writer leaves placeholders when streaming.
 - Use relative paths with forward slashes. Avoid empty components, `.`, `..`, Windows device names such as `CON` or `NUL`, trailing spaces or dots, and names that conflict after case folding.
-- Use ASCII names or valid UTF-8 names with the ZIP UTF-8 flag set. The [first ZIP entry](#choose-the-first-zip-entry) has stricter requirements.
+- Use ASCII names or valid UTF-8 names with the ZIP UTF-8 flag set. The [first ZIP entry](#choose-the-first-zip-entry) has stricter requirements. For entries with non-ASCII names, the output may change the "version made by" field so that Info-ZIP `unzip` keeps the name.
 - The CLI checks archive structure, entry data and CRCs. Inconsistent headers and certain extra fields, including alternate filename metadata, can cause rejection even if an archive viewer opens the file.
+- The output appends 16 binary bytes to the archive comment for the PNG trailer. Text readers such as Java’s `ZipFile.getComment()` may return a changed comment or `null`. Keep the original archive if you need its comment.
 - A JAR must contain `META-INF/MANIFEST.MF`. To run it with `java -jar`, supply a compatible Java runtime and a valid `Main-Class` declaration. Successful embedding alone does not establish that the JAR is runnable.
 
 For compatibility, avoid nesting other ZIPs or polyglots. The CLI validates the outer archive and does not recursively inspect the contents of nested archives.
@@ -248,11 +252,15 @@ Video credit goes to [@doopiidoop](https://x.com/doopiidoop).
 
   Copyright © 2015 nwin; maintained by the image-rs Developers.
 
-- [flate2](https://github.com/rust-lang/flate2-rs) — DEFLATE and zlib-stream decompression.
+- [flate2](https://github.com/rust-lang/flate2-rs) — DEFLATE and zlib-stream decompression, and compression of re-encoded covers.
 
   License: [MIT](https://github.com/rust-lang/flate2-rs/blob/main/LICENSE-MIT) / [Apache-2.0](https://github.com/rust-lang/flate2-rs/blob/main/LICENSE-APACHE)
 
   Copyright © 2014–2026 Alex Crichton.
+
+- [simd-adler32](https://github.com/mcountryman/simd-adler32) 0.3.8 — Adler-32 checksums for re-encoded covers.
+
+  License: [MIT](https://github.com/mcountryman/simd-adler32/blob/main/LICENSE.md)
 
 - [crc32fast](https://github.com/srijs/rust-crc32fast) — CRC-32 calculation for PNG chunks, ZIP entries and extraction scripts.
 
@@ -281,7 +289,6 @@ Video credit goes to [@doopiidoop](https://x.com/doopiidoop).
 - fdeflate 0.3.7 — MIT OR Apache-2.0
 - [linux-raw-sys](https://github.com/sunfishcode/linux-raw-sys) 0.12.1 — Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 - [miniz_oxide](https://github.com/Frommi/miniz_oxide) 0.8.9 — MIT OR zlib OR Apache-2.0
-- simd-adler32 0.3.8 — MIT
 
 `Cargo.lock` also lists `windows-sys` 0.61.2 and `windows-link` 0.2.1 (Windows-only dependencies of `rustix`, never compiled on Linux), as well as `errno` 0.3.14 (`rustix`'s `libc`-backend dependency, not compiled on standard Linux architectures such as `x86_64` and `aarch64` that use `rustix`'s default `linux-raw-sys` backend, and only used if building for a Linux target or configuration that falls back to `rustix`'s `libc` backend).
 
@@ -290,3 +297,12 @@ Video credit goes to [@doopiidoop](https://x.com/doopiidoop).
 - [Hash Prospector lowbias32](https://github.com/skeeto/hash-prospector) — The palette lookup implementation incorporates Chris Wellons’ `lowbias32` integer mixer.
 
   License: [Unlicense / public domain dedication](https://github.com/skeeto/hash-prospector/blob/master/UNLICENSE)
+
+### Performance and cover checks
+
+After building the release binary, run `python3 -B tests/cover_archive_tests.py target/release/pdvzip-rs`
+for CLI metadata warnings and streamed archive diagnostics. Run
+`python3 tests/benchmark.py target/release/pdvzip-rs` to measure median warm-cache
+wall times. Add `--baseline /path/to/old-rust-binary` to alternate builds and
+check output bytes against a previous Rust release. Benchmark fixtures are
+temporary and the generated files are never launched.
